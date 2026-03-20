@@ -420,6 +420,61 @@ function allNotesOff(){
     const el=document.querySelector(`[data-note="${note}"]`);if(el)el.classList.remove('pressed');
   });
   heldKeys.clear();
+  stopArp();arpHeldNotes.clear();
+}
+
+// ─── ARPEGGIATOR ENGINE ───
+const arpHeldNotes=new Set();
+let arpSequence=[],arpIndex=0,arpTimer=null,arpCurrentNote=null;
+
+function buildArpSequence(){
+  const notes=Array.from(arpHeldNotes).sort((a,b)=>a-b);
+  if(!notes.length)return[];
+  const expanded=[];
+  const octaves=S.arpRange+1;
+  for(let o=0;o<octaves;o++)for(const n of notes)expanded.push(n+o*12);
+  if(S.arpMode===0)return expanded;
+  if(S.arpMode===1)return expanded.reverse();
+  if(expanded.length<=1)return expanded;
+  return[...expanded,...expanded.slice(1,-1).reverse()];
+}
+
+function arpStep(){
+  if(!S.arpOn||arpHeldNotes.size===0){stopArp();return}
+  if(arpCurrentNote!==null){noteOff(arpCurrentNote);arpCurrentNote=null}
+  arpSequence=buildArpSequence();
+  if(!arpSequence.length)return;
+  if(arpIndex>=arpSequence.length)arpIndex=0;
+  arpCurrentNote=arpSequence[arpIndex];
+  noteOn(arpCurrentNote);
+  arpIndex=(arpIndex+1)%arpSequence.length;
+  arpTimer=setTimeout(arpStep,400-(S.arpRate/127)*370);
+}
+
+function startArp(){
+  stopArp();arpIndex=0;
+  arpStep();
+}
+
+function stopArp(){
+  if(arpTimer){clearTimeout(arpTimer);arpTimer=null}
+  if(arpCurrentNote!==null){noteOff(arpCurrentNote);arpCurrentNote=null}
+  arpIndex=0;
+}
+
+function handleNoteOn(note){
+  if(S.arpOn){
+    const wasEmpty=arpHeldNotes.size===0;
+    arpHeldNotes.add(note);
+    if(wasEmpty)startArp();
+  }else{noteOn(note)}
+}
+
+function handleNoteOff(note){
+  if(S.arpOn){
+    arpHeldNotes.delete(note);
+    if(arpHeldNotes.size===0)stopArp();
+  }else{noteOff(note)}
 }
 
 // ─── PRESET LOADING ───
@@ -479,6 +534,7 @@ function makeToggle(parent,key,value,label,size){
     if(typeof value==='boolean')S[key]=!S[key];
     else S[key]=value;
     if(key==='chorusMode')updateChorus();
+    if(key==='arpOn'&&!S.arpOn){stopArp();arpHeldNotes.clear()}
     updateAllUI();
   });
   return wrap;
@@ -650,14 +706,14 @@ function buildKeyboard(){
   blackKeys.forEach(k=>{const el=document.createElement('div');el.className='key key-black';el.dataset.note=k.note;el.style.left=k.x+'px';kb.appendChild(el)});
 
   let mouseDown=false;
-  kb.addEventListener('mousedown',e=>{const n=e.target.dataset.note;if(n){mouseDown=true;noteOn(+n)}});
-  kb.addEventListener('mouseup',e=>{mouseDown=false;const n=e.target.dataset.note;if(n)noteOff(+n)});
-  kb.addEventListener('mouseleave',()=>{if(mouseDown){mouseDown=false;Object.keys(activeNotes).forEach(n=>noteOff(+n))}});
-  kb.addEventListener('mouseover',e=>{if(mouseDown){const n=e.target.dataset.note;if(n)noteOn(+n)}});
-  kb.addEventListener('mouseout',e=>{if(mouseDown){const n=e.target.dataset.note;if(n)noteOff(+n)}});
+  kb.addEventListener('mousedown',e=>{const n=e.target.dataset.note;if(n){mouseDown=true;handleNoteOn(+n)}});
+  kb.addEventListener('mouseup',e=>{mouseDown=false;const n=e.target.dataset.note;if(n)handleNoteOff(+n)});
+  kb.addEventListener('mouseleave',()=>{if(mouseDown){mouseDown=false;Object.keys(activeNotes).forEach(n=>handleNoteOff(+n))}});
+  kb.addEventListener('mouseover',e=>{if(mouseDown){const n=e.target.dataset.note;if(n)handleNoteOn(+n)}});
+  kb.addEventListener('mouseout',e=>{if(mouseDown){const n=e.target.dataset.note;if(n)handleNoteOff(+n)}});
   // Touch
-  kb.addEventListener('touchstart',e=>{e.preventDefault();Array.from(e.changedTouches).forEach(t=>{const el=document.elementFromPoint(t.clientX,t.clientY);if(el&&el.dataset.note)noteOn(+el.dataset.note)})},{passive:false});
-  kb.addEventListener('touchend',e=>{Array.from(e.changedTouches).forEach(t=>{const el=document.elementFromPoint(t.clientX,t.clientY);if(el&&el.dataset.note)noteOff(+el.dataset.note)})});
+  kb.addEventListener('touchstart',e=>{e.preventDefault();Array.from(e.changedTouches).forEach(t=>{const el=document.elementFromPoint(t.clientX,t.clientY);if(el&&el.dataset.note)handleNoteOn(+el.dataset.note)})},{passive:false});
+  kb.addEventListener('touchend',e=>{Array.from(e.changedTouches).forEach(t=>{const el=document.elementFromPoint(t.clientX,t.clientY);if(el&&el.dataset.note)handleNoteOff(+el.dataset.note)})});
 }
 
 // ─── COMPUTER KEYBOARD ───
@@ -667,9 +723,9 @@ window.addEventListener('keydown',e=>{
   if(e.repeat)return;const k=e.key.toLowerCase();
   if(k==='arrowleft'){loadPreset(Math.max(0,S.patchIdx-1));return}
   if(k==='arrowright'){loadPreset(Math.min(PRESETS.length-1,S.patchIdx+1));return}
-  if(keyMap[k]!==undefined&&!heldKeys.has(k)){heldKeys.add(k);noteOn(60+keyMap[k])}
+  if(keyMap[k]!==undefined&&!heldKeys.has(k)){heldKeys.add(k);handleNoteOn(60+keyMap[k])}
 });
-window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(keyMap[k]!==undefined){heldKeys.delete(k);noteOff(60+keyMap[k])}});
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(keyMap[k]!==undefined){heldKeys.delete(k);handleNoteOff(60+keyMap[k])}});
 
 // ─── MIDI SYSTEM ───
 // Default Launchkey 25 CC mappings (knobs = CC 21-28)
@@ -754,9 +810,9 @@ function onMIDIMessage(msg){
   if(dot&&!midiLearnActive){dot.style.boxShadow='0 0 8px #33ff33';setTimeout(()=>{if(dot)dot.style.boxShadow='0 0 4px #33ff33'},100)}
 
   // Note On
-  if(status===0x90&&d2>0){noteOn(d1);return}
+  if(status===0x90&&d2>0){handleNoteOn(d1);return}
   // Note Off
-  if(status===0x80||(status===0x90&&d2===0)){noteOff(d1);return}
+  if(status===0x80||(status===0x90&&d2===0)){handleNoteOff(d1);return}
   // CC
   if(status===0xB0){
     // MIDI Learn mode?
