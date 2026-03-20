@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1200">
+<title>Ultramaster KR-106 Synthesizer</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1a1a;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:Arial,'Helvetica Neue',sans-serif;user-select:none;overflow-x:auto}
+#synth{width:1100px;margin:20px auto}
+.body-wrap{display:flex;background:#2a2a2a;border-radius:6px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,0.7)}
+.wood{width:18px;min-height:100%;flex-shrink:0;background:linear-gradient(90deg,#3a1515,#4a1a1a,#3a1515);background-image:repeating-linear-gradient(0deg,transparent,transparent 4px,rgba(0,0,0,0.15) 4px,rgba(0,0,0,0.15) 5px)}
+.center{flex:1;display:flex;flex-direction:column}
+.panel{display:flex;gap:4px;padding:6px 6px 4px;align-items:flex-start;background:linear-gradient(to bottom,#333,#2a2a2a);min-height:130px}
+.section{display:flex;flex-direction:column;align-items:center}
+.sec-header{color:#fff;font-size:8px;font-weight:700;text-align:center;padding:2px 6px;letter-spacing:1.5px;text-transform:uppercase;border-radius:2px 2px 0 0;width:100%;text-shadow:0 1px 1px rgba(0,0,0,0.5)}
+.sec-header.blue{background:#1a1a5a}.sec-header.red{background:#cc0000}
+.sec-body{display:flex;gap:6px;align-items:flex-end;padding:6px 5px 4px;min-height:95px;background:rgba(0,0,0,0.15);border-radius:0 0 2px 2px;border:1px solid #333;border-top:none}
+.slider-wrap{display:flex;flex-direction:column;align-items:center;gap:3px}
+.slider-track{width:10px;height:80px;background:#111;border-radius:2px;position:relative;cursor:pointer;border:1px solid #333;box-shadow:inset 0 1px 3px rgba(0,0,0,0.8)}
+.slider-thumb{position:absolute;left:-3px;width:16px;height:8px;background:linear-gradient(to bottom,#eee,#aaa);border-radius:2px;border:1px solid #666;box-shadow:0 1px 3px rgba(0,0,0,0.5);pointer-events:none}
+.slider-label{font-size:7px;color:#ccc;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+.toggle{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.toggle-box{border-radius:2px;border:1px solid #333;transition:all .1s}
+.toggle-box.on{background:#cccc00;border-color:#888800;box-shadow:0 0 6px #cccc0080}
+.toggle-box.off{background:#444400;box-shadow:inset 0 1px 2px rgba(0,0,0,0.5)}
+.toggle-label{font-size:6.5px;color:#aaa;text-transform:uppercase;white-space:nowrap}
+.knob-wrap{display:flex;flex-direction:column;align-items:center;gap:3px}
+.knob{border-radius:50%;background:radial-gradient(circle at 35% 35%,#555,#222);border:2px solid #444;cursor:grab;position:relative;box-shadow:0 2px 4px rgba(0,0,0,0.6),inset 0 1px 1px rgba(255,255,255,0.1)}
+.knob-line{position:absolute;top:3px;left:50%;width:2px;background:#fff;border-radius:1px;transform-origin:bottom center}
+.knob-label{font-size:7px;color:#ccc;text-transform:uppercase}
+.led{width:5px;height:5px;border-radius:50%;border:1px solid #555}
+.led.on{background:#ff0000;box-shadow:0 0 6px #ff0000}.led.off{background:#330000}
+.blue-strip{height:3px;background:linear-gradient(to right,#1a3acc,#4466ff,#1a3acc)}
+.lower{display:flex;background:#252525}
+.lower-left{width:100px;padding:8px 6px;display:flex;flex-direction:column;gap:6px;border-right:1px solid #333;flex-shrink:0}
+.keyboard-area{flex:1;padding:6px 4px 10px;overflow:hidden}
+.keyboard{position:relative;height:92px;margin:0 auto}
+.key{position:absolute;cursor:pointer;transition:background 0.05s}
+.key-white{width:18px;height:90px;background:linear-gradient(to bottom,#fafafa,#e8e8e8);border:1px solid #999;border-radius:0 0 4px 4px;z-index:1;box-shadow:0 3px 3px rgba(0,0,0,0.2)}
+.key-white:hover{background:#eee}.key-white.pressed{background:#ccc;box-shadow:inset 0 2px 5px rgba(0,0,0,0.3)}
+.key-black{width:12px;height:55px;background:linear-gradient(to bottom,#222,#111);border:1px solid #000;border-radius:0 0 3px 3px;z-index:2;box-shadow:0 3px 5px rgba(0,0,0,0.7)}
+.key-black:hover{background:#333}.key-black.pressed{background:#555;box-shadow:inset 0 -2px 4px rgba(255,255,255,0.1)}
+.scope-canvas{border-radius:2px;border:1px solid #333}
+.patch-display{background:#0a0a0a;padding:4px 10px;border-radius:2px;border:1px solid #333;min-width:170px;text-align:right;font-family:'Courier New',monospace;font-size:11px;color:#ff8844;letter-spacing:1px;text-shadow:0 0 6px #ff884466;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:185px}
+.patch-btn{background:#333;color:#aaa;border:1px solid #555;border-radius:2px;padding:1px 6px;cursor:pointer;font-size:9px}
+.patch-btn:hover{background:#444;color:#fff}
+.patch-counter{font-size:9px;color:#888;font-family:monospace;min-width:44px;text-align:center}
+.footer{text-align:center;padding:8px 0 4px;font-size:10px;color:#555;font-family:monospace}
+.pitch-lever{width:30px;height:30px;margin:0 auto;background:linear-gradient(to bottom,#444,#222);border-radius:4px;border:1px solid #555;display:flex;align-items:center;justify-content:center}
+.pitch-lever-inner{width:4px;height:18px;background:#888;border-radius:2px}
+.row{display:flex;gap:8px;justify-content:center}
+.col{display:flex;flex-direction:column;gap:3px;align-items:center}
+.midi-status{font-size:9px;font-family:monospace;padding:2px 8px;border-radius:3px;display:inline-flex;align-items:center;gap:4px}
+.midi-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.midi-dot.connected{background:#33ff33;box-shadow:0 0 4px #33ff33}.midi-dot.disconnected{background:#ff3333}.midi-dot.learning{background:#ffaa00;animation:pulse-learn 0.6s infinite alternate}
+@keyframes pulse-learn{from{opacity:1;box-shadow:0 0 4px #ffaa00}to{opacity:0.4;box-shadow:none}}
+.midi-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:1000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.midi-overlay-box{background:#1a1a2a;border:2px solid #4466ff;border-radius:8px;padding:24px 36px;text-align:center;max-width:400px;box-shadow:0 0 40px rgba(68,102,255,0.3)}
+.midi-overlay-title{color:#fff;font-size:16px;font-weight:700;margin-bottom:8px}
+.midi-overlay-param{color:#ff8844;font-size:14px;font-family:'Courier New',monospace;margin-bottom:12px}
+.midi-overlay-hint{color:#888;font-size:12px;margin-bottom:16px}
+.midi-overlay-cc{color:#33ff33;font-size:20px;font-family:'Courier New',monospace;min-height:28px}
+.midi-overlay-cancel{background:#333;color:#aaa;border:1px solid #555;border-radius:4px;padding:6px 20px;cursor:pointer;font-size:12px;margin-top:8px}
+.midi-overlay-cancel:hover{background:#444;color:#fff}
+.midi-mappable{position:relative}
+.midi-mappable .midi-cc-badge{position:absolute;top:-6px;right:-6px;background:#4466ff;color:#fff;font-size:6px;padding:1px 3px;border-radius:3px;font-family:monospace;pointer-events:none;z-index:5;line-height:1.2}
+.midi-ctx-menu{position:fixed;background:#1a1a2a;border:1px solid #4466ff;border-radius:4px;padding:4px 0;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,0.6);min-width:140px}
+.midi-ctx-item{padding:6px 14px;color:#ccc;font-size:11px;cursor:pointer;font-family:Arial,sans-serif}
+.midi-ctx-item:hover{background:#4466ff;color:#fff}
+.midi-ctx-item.danger{color:#ff6666}
+.midi-ctx-item.danger:hover{background:#cc3333;color:#fff}
+</style>
+</head>
+<body>
+<div id="synth">
+  <div class="body-wrap">
+    <div class="wood"></div>
+    <div class="center">
+      <div class="panel" id="panel"></div>
+      <div class="blue-strip"></div>
+      <div class="lower">
+        <div class="lower-left" id="lower-left"></div>
+        <div class="keyboard-area"><div class="keyboard" id="keyboard"></div></div>
+      </div>
+    </div>
+    <div class="wood"></div>
+  </div>
+  <div class="footer">ULTRAMASTER KR-106 — <span id="preset-count">206</span> Factory Presets — Keys: A-L = C4-C5 | Black keys: W,E,T,Y,U,O,P</div>
+</div>
+
+<script>
+const P=[
+["A11 Brass",20,49,0,0,102,0,0,42,35,13,58,0,86,1,108,0,23,49,45,32,1,0,0,0,52,0,0,0],
+["A12 Brass Swell",6,48,0,0,56,70,0,0,43,17,26,0,84,1,75,0,70,118,38,37,1,0,1,0,52,0,0,0],
+["A13 Trumpet",52,45,0,8,102,0,0,84,55,34,24,1,59,1,127,0,30,66,48,16,0,0,0,0,52,0,0,0],
+["A14 Flutes",60,43,0,1,0,0,0,126,55,32,10,11,41,1,127,0,48,81,0,18,0,0,0,0,52,0,0,0],
+["A15 Moving Strings",63,0,0,0,39,14,0,42,77,20,4,0,111,1,34,0,40,87,88,35,2,2,1,0,52,0,0,0],
+["A16 Brass & Strings",35,0,0,0,56,23,0,0,76,17,4,0,41,1,78,0,61,66,53,44,1,1,1,0,52,0,0,0],
+["A17 Choir",59,14,0,13,25,0,0,84,59,94,2,0,62,1,127,0,72,11,127,48,1,1,0,0,52,0,0,0],
+["A18 Piano I",20,49,0,0,80,86,0,42,65,12,10,0,27,1,103,0,0,66,0,30,0,1,1,0,52,0,0,0],
+["A21 Organ I",54,15,0,0,53,23,0,0,43,76,14,1,127,1,100,1,0,10,82,0,0,1,1,0,52,0,0,0],
+["A22 Organ II",44,15,0,0,53,58,0,0,53,76,14,1,85,1,74,1,0,10,82,0,1,1,1,0,52,0,0,0],
+["A23 Combo Organ",75,21,0,9,57,61,0,84,63,70,4,0,109,1,96,1,0,48,43,46,0,1,1,0,52,0,0,0],
+["A24 Calliope",82,40,0,11,0,48,0,84,87,27,17,0,56,0,89,0,33,127,127,6,1,1,1,0,52,0,0,0],
+["A25 Donald Pluck",76,21,0,9,57,127,0,126,73,105,15,0,78,0,82,1,15,5,43,10,0,1,1,0,52,0,0,0],
+["A26 Celeste",28,0,0,0,0,15,0,0,33,24,54,0,38,1,96,0,0,44,0,81,0,1,1,0,52,0,0,0],
+["A27 Elect. Piano I",59,0,0,0,0,0,0,126,16,31,61,6,35,1,127,0,8,85,43,40,0,1,0,0,52,0,0,0],
+["A28 Elect. Piano II",0,0,0,0,71,0,0,42,50,69,7,0,80,1,102,0,0,68,0,22,1,1,0,0,52,0,0,0],
+["A31 Clock Chimes",59,0,0,0,0,127,22,0,44,127,0,0,127,0,104,0,0,48,0,51,1,1,1,0,52,0,0,0],
+["A32 Steel Drums",33,53,0,0,32,33,9,0,71,46,26,0,127,0,127,0,0,26,0,37,1,1,1,0,52,0,0,0],
+["A33 Xylophone",0,0,0,0,0,15,0,0,29,24,54,0,51,1,127,0,0,29,29,38,0,1,1,0,52,0,0,0],
+["A34 Brass III",52,20,0,0,35,22,0,0,66,24,11,0,12,1,127,0,68,100,94,37,1,0,1,0,52,0,0,0],
+["A35 Fanfare",47,0,0,0,70,50,0,0,44,0,32,0,67,1,33,0,75,104,75,49,1,2,1,0,52,0,0,0],
+["A36 Strings III",48,27,0,0,102,0,0,42,71,14,0,0,84,1,73,0,69,31,127,45,2,2,0,0,52,0,0,0],
+["A37 Pizzicato",60,18,0,0,102,0,0,126,66,2,5,0,42,1,127,0,0,11,0,12,1,2,0,0,52,0,0,0],
+["A38 High Strings",58,14,0,0,102,0,0,84,84,8,2,0,71,1,77,0,43,44,127,40,2,1,0,0,52,0,0,0],
+["A41 Bass Clarinet",52,45,0,8,0,0,0,42,48,36,25,8,58,1,104,0,38,75,0,25,0,1,0,0,52,0,0,0],
+["A42 English Horn",47,45,0,9,102,0,0,126,70,48,7,0,27,1,127,0,34,81,26,16,0,1,0,0,52,0,0,0],
+["A43 Brass Ensemble",52,45,0,0,102,31,0,42,46,44,29,1,59,1,103,0,42,103,97,34,1,0,1,0,52,0,0,0],
+["A44 Guitar",86,58,0,0,65,0,0,42,12,15,71,0,30,1,96,0,0,52,54,31,0,2,0,0,52,0,0,0],
+["A45 Koto",90,28,0,0,94,2,0,126,40,58,29,0,75,1,127,0,0,56,0,39,1,1,1,0,52,0,0,0],
+["A46 Dark Pluck",31,0,0,0,87,97,0,0,38,61,27,0,71,1,90,0,0,52,15,63,2,1,1,0,52,0,0,0],
+["A47 Funky I",4,0,0,0,73,64,0,0,31,23,51,0,41,1,71,1,0,30,36,2,1,2,1,0,52,0,0,0],
+["A48 Synth Bass I",58,16,0,1,57,102,50,0,32,0,66,0,35,1,75,0,0,34,0,36,0,1,1,0,52,0,0,0],
+["A51 Lead I",72,88,0,18,0,0,0,0,40,97,36,0,52,1,99,1,0,45,73,0,0,1,0,0,52,0,0,0],
+["A52 Lead II",24,88,0,0,53,79,0,42,45,0,43,0,52,1,56,1,8,23,91,75,0,2,1,0,52,0,0,0],
+["A53 Lead III",86,71,0,21,102,0,0,42,60,31,18,1,76,1,127,1,0,66,48,11,0,0,0,0,52,0,0,0],
+["A54 Funky II",4,0,0,0,48,57,0,42,5,23,81,0,41,1,100,1,0,30,39,2,1,1,1,0,52,0,0,0],
+["A55 Synth Bass II",90,21,0,0,0,45,0,0,43,0,47,0,0,1,78,1,0,37,9,22,0,0,1,0,52,0,0,0],
+["A56 Funky III",4,0,0,0,9,127,101,0,38,54,45,0,10,1,79,1,0,24,0,2,0,2,1,0,52,0,0,0],
+["A57 Thud Wah",62,0,0,0,102,32,8,0,78,89,34,0,0,0,106,0,0,0,102,45,2,2,1,0,52,0,0,0],
+["A58 Going Up",0,0,0,0,100,0,28,42,79,127,37,0,65,0,75,0,0,108,18,127,0,1,0,0,52,0,0,0],
+["A61 Piano II",1,0,0,0,72,115,0,42,47,0,39,0,5,1,78,0,0,98,0,32,0,1,1,0,52,0,0,0],
+["A62 Clav.",66,15,0,1,102,0,0,42,7,11,86,2,0,1,120,1,0,39,48,14,1,1,0,0,52,0,0,0],
+["A63 Frontier Organ",79,15,0,3,85,29,0,0,69,54,0,0,52,1,127,1,0,0,127,0,0,1,1,0,52,0,0,0],
+["A64 Snare Drum",52,27,0,0,0,64,91,42,94,11,17,0,0,1,101,0,0,25,0,30,0,1,1,0,52,0,0,0],
+["A65 Tom Toms",62,16,0,8,0,58,127,0,53,4,40,0,21,1,101,0,0,30,15,40,0,1,1,0,52,0,0,0],
+["A66 Timpani",0,0,0,0,35,47,127,42,25,0,54,0,24,1,127,0,8,56,26,71,0,1,1,0,52,0,0,0],
+["A67 Shaker",21,71,0,0,58,0,127,126,89,45,1,17,80,1,127,0,36,9,0,0,0,1,0,0,52,0,0,0],
+["A68 Synth Pad",56,0,0,5,43,37,0,0,37,0,84,0,127,1,51,0,0,85,75,62,2,1,1,0,52,0,0,0],
+["A71 Sweep I",78,0,0,0,102,42,28,42,115,40,67,0,0,0,97,0,0,63,127,82,2,1,1,0,52,0,0,0],
+["A72 Pluck Sweep",68,48,0,0,68,125,0,84,60,111,9,6,98,1,45,0,0,91,0,77,2,2,1,0,52,0,0,0],
+["A73 Repeater",77,20,0,9,101,44,0,42,97,30,56,0,57,0,87,1,40,0,41,0,1,1,1,0,52,0,0,0],
+["A74 Sweep II",88,72,0,15,97,48,0,0,66,102,68,0,70,1,101,0,0,89,53,78,1,1,1,0,52,0,0,0],
+["A75 Pluck Bell",51,0,0,5,17,49,0,0,39,0,49,0,127,1,49,0,0,85,75,53,2,1,1,0,52,0,0,0],
+["A76 Dark Synth Piano",127,0,0,0,0,127,0,0,56,86,6,0,71,0,79,0,0,47,0,50,2,2,1,0,52,0,0,0],
+["A77 Sustainer",71,0,0,5,46,49,0,0,39,0,84,0,127,1,57,0,0,85,75,70,0,1,1,0,52,0,0,0],
+["A78 Wah Release",89,14,0,1,25,87,0,42,72,88,19,0,66,0,104,0,0,84,0,29,2,1,1,0,52,0,0,0],
+["A81 Gong",127,0,0,0,102,0,56,42,70,107,5,0,72,0,91,0,23,48,127,98,1,1,0,0,52,0,0,0],
+["A82 Resonance Funk",59,0,0,0,0,0,0,42,26,127,45,0,89,1,127,0,0,19,0,22,0,1,0,0,52,0,0,0],
+["A83 Drum Booms",0,0,0,0,102,46,127,0,42,0,34,0,58,1,127,0,0,36,15,49,0,1,1,0,52,0,0,0],
+["A84 Dust Storm",0,0,0,0,0,0,127,42,52,85,0,44,94,1,127,0,92,91,28,85,0,1,0,0,52,0,0,0],
+["A85 Rocket Men",8,32,0,0,102,0,97,126,73,114,8,0,56,0,127,0,0,89,127,104,0,1,0,0,52,0,0,0],
+["A86 Hand Claps",59,0,0,0,0,0,127,126,17,88,54,0,55,1,127,1,8,11,0,8,0,1,0,0,52,0,0,0],
+["A87 FX Sweep",127,65,0,116,102,127,127,42,71,44,83,0,94,0,127,0,0,94,0,112,0,1,1,0,52,0,0,0],
+["A88 Caverns",0,0,0,0,102,0,127,84,68,118,0,0,69,1,107,0,0,13,38,47,0,1,0,0,52,0,0,0],
+["B11 Strings",57,45,0,0,55,0,0,0,85,0,0,0,108,1,52,0,68,32,86,40,2,2,0,0,52,0,0,0],
+["B12 Violin",66,45,0,20,0,0,0,0,77,0,0,0,120,1,110,0,60,45,57,26,0,0,0,0,52,0,0,0],
+["B13 Chorus Vibes",72,45,0,0,0,0,0,0,10,0,59,0,23,1,88,0,0,89,47,74,1,1,0,0,52,0,0,0],
+["B14 Organ I",45,42,0,0,73,97,0,0,60,72,14,0,127,1,58,1,0,0,0,0,2,1,1,0,52,0,0,0],
+["B15 Harpsichord I",23,0,0,0,54,35,0,126,127,127,90,0,86,1,125,0,0,60,0,31,0,1,1,0,52,0,0,0],
+["B16 Recorder",78,0,0,0,8,0,0,42,6,0,46,0,127,1,127,0,30,21,127,30,0,1,0,0,52,0,0,0],
+["B17 Perc. Pluck",62,38,0,8,0,0,0,0,0,0,90,0,73,1,65,0,0,16,78,116,1,1,0,0,52,0,0,0],
+["B18 Noise Sweep",127,0,0,0,0,0,127,0,2,0,77,0,104,1,92,0,40,78,108,120,0,1,0,0,52,0,0,0],
+["B21 Space Chimes",99,0,0,0,0,0,0,0,70,127,0,0,74,1,85,0,0,25,0,60,1,1,0,0,52,0,0,0],
+["B22 Nylon Guitar",72,45,0,0,29,0,0,126,57,0,26,0,25,1,115,0,0,89,0,32,0,1,0,0,52,0,0,0],
+["B23 Orchestral Pad",22,45,0,0,105,127,0,0,33,0,55,0,36,1,0,0,52,88,50,52,2,2,1,0,52,0,0,0],
+["B24 Bright Pluck",0,0,0,0,58,0,0,42,57,0,40,0,86,1,104,0,0,25,42,44,0,1,0,0,52,0,0,0],
+["B25 Organ Bell",78,0,0,6,68,85,0,0,61,0,0,0,127,1,62,0,0,0,127,26,1,2,1,0,52,0,0,0],
+["B26 Accordion",0,0,0,0,64,80,0,126,77,0,14,0,74,1,66,0,34,11,110,9,1,2,1,0,52,0,0,0],
+["B27 FX Rise 1",116,0,0,0,0,0,0,0,108,127,16,127,64,0,0,0,0,0,127,84,1,1,0,0,52,0,0,0],
+["B28 FX Rise 2",108,0,0,0,0,0,0,0,94,127,80,23,127,0,0,0,0,127,51,71,2,1,0,0,52,0,0,0],
+["B31 Brass",51,127,0,0,73,0,0,0,0,0,94,0,127,1,72,1,23,44,51,11,1,0,0,0,52,0,0,0],
+["B32 Helicopter",106,0,0,0,48,127,0,0,82,5,93,127,0,0,72,0,0,0,35,76,2,1,1,0,52,0,0,0],
+["B33 Lute",52,0,0,2,105,0,0,0,29,0,35,0,86,1,127,0,0,48,34,87,0,1,0,0,52,0,0,0],
+["B34 Chorus Funk",77,94,0,0,73,79,0,0,47,34,53,0,65,1,42,1,0,11,34,0,1,2,1,0,52,0,0,0],
+["B35 Tomita",78,0,0,0,105,0,0,0,49,125,15,2,127,0,57,1,0,14,79,0,0,1,0,0,52,0,0,0],
+["B36 FX Sweep 1",127,0,0,0,0,0,0,0,58,127,16,76,64,1,0,0,0,0,127,85,1,1,0,0,52,0,0,0],
+["B37 Sharp Reed",21,0,0,0,73,0,0,0,33,0,53,0,65,1,55,1,15,18,112,0,0,2,0,0,52,0,0,0],
+["B38 Bass Pluck",0,0,0,0,60,0,0,0,37,29,28,0,43,1,92,0,0,42,35,0,0,2,0,0,52,0,0,0],
+["B41 Resonant Rise",52,0,0,15,0,0,0,0,66,107,31,0,73,0,62,1,0,52,39,0,2,0,0,0,52,0,0,0],
+["B42 Harpsichord 2",0,0,0,0,105,35,0,42,127,95,0,0,127,1,107,0,0,45,0,0,0,2,1,0,52,0,0,0],
+["B43 Dark Ensemble",0,0,0,0,57,75,0,0,55,0,0,0,107,0,67,0,46,0,127,35,1,2,1,0,52,0,0,0],
+["B44 Contact Wah",78,0,0,0,81,0,0,42,61,101,46,0,127,0,127,1,0,0,0,0,0,1,0,0,52,0,0,0],
+["B45 Noise Sweep 2",127,0,0,0,0,0,127,0,127,0,83,0,104,0,116,0,127,79,26,83,1,1,0,0,52,0,0,0],
+["B46 Glassy Wah",0,94,0,0,28,0,0,0,24,34,61,0,65,1,112,0,32,18,50,38,0,1,0,0,52,0,0,0],
+["B47 Phase Ensemble",11,45,0,5,105,0,0,0,79,0,0,0,127,1,99,0,91,45,57,49,2,1,0,0,52,0,0,0],
+["B48 Chorused Bell",0,11,0,0,105,101,0,0,59,127,0,0,127,1,62,0,0,62,0,57,1,1,1,0,52,0,0,0],
+["B51 Clav",50,11,0,0,91,7,0,84,32,0,63,0,0,1,108,0,0,43,55,0,0,1,1,0,52,0,0,0],
+["B52 Organ 2",81,0,0,0,104,0,0,0,54,106,7,0,127,1,79,1,0,0,0,0,1,0,0,0,52,0,0,0],
+["B53 Bassoon",84,38,0,9,90,0,0,126,35,0,43,9,98,1,127,0,30,127,106,2,0,1,0,0,52,0,0,0],
+["B54 Auto Release Noise",127,0,0,0,0,0,127,0,127,0,127,0,104,0,107,0,0,79,57,83,1,1,0,0,52,0,0,0],
+["B55 Brass Ensemble",25,94,0,0,73,0,0,0,47,34,35,0,65,1,39,0,32,68,67,38,1,2,0,0,52,0,0,0],
+["B56 Ethereal",69,0,0,0,105,59,0,0,47,120,0,0,127,1,60,0,93,50,127,55,2,2,1,0,52,0,0,0],
+["B57 Chorus Bell 2",72,45,0,0,29,0,0,0,0,102,62,0,90,1,30,0,0,117,0,120,1,2,0,0,52,0,0,0],
+["B58 Blizzard",1,0,0,0,105,0,127,126,56,89,7,38,121,1,127,0,87,98,87,78,0,1,0,0,52,0,0,0],
+["B61 E. Piano w/ Tremolo",44,0,0,0,21,127,0,42,22,0,35,7,107,1,103,0,0,65,60,98,0,1,1,0,52,0,0,0],
+["B62 Clarinet",69,22,0,9,0,0,0,126,35,0,43,7,98,1,104,0,30,127,106,7,0,1,0,0,52,0,0,0],
+["B63 Thunder",127,0,0,0,0,0,127,0,2,0,77,0,104,1,107,0,0,22,108,120,0,1,0,0,52,0,0,0],
+["B64 Reedy Organ",35,18,0,0,73,0,0,0,33,0,53,0,65,1,69,1,23,44,109,0,0,1,0,0,52,0,0,0],
+["B65 Flute - Horn",34,0,0,0,59,0,0,0,25,0,42,0,65,1,22,0,46,73,71,48,2,2,0,0,52,0,0,0],
+["B66 Toy Rhodes",30,45,0,127,0,0,0,126,58,127,0,0,127,1,107,0,0,89,0,39,0,1,0,0,52,0,0,0],
+["B67 Surf's Up",1,0,0,0,105,0,127,84,84,11,0,49,54,0,75,0,54,97,127,121,0,1,0,0,52,0,0,0],
+["B68 OW Bass",50,0,0,0,50,47,0,0,63,84,65,0,127,0,70,1,127,0,107,0,0,2,1,0,52,0,0,0],
+["B71 Piccolo",70,28,0,0,14,0,0,84,4,0,63,16,98,1,87,0,42,103,106,21,0,2,0,0,52,0,0,0],
+["B72 Melodic Taps",99,0,0,0,0,0,127,126,72,112,0,0,127,1,127,0,0,24,0,24,1,1,0,0,52,0,0,0],
+["B73 Meow Bass",51,127,0,0,73,0,0,0,45,100,35,0,65,1,84,1,27,90,0,27,0,0,0,0,52,0,0,0],
+["B74 Violin (high)",71,45,0,22,0,0,0,0,89,0,0,3,120,1,85,0,60,45,57,26,0,0,0,0,52,0,0,0],
+["B75 High Bells",30,45,0,127,0,0,0,126,76,127,0,0,127,1,111,0,0,22,52,59,0,1,0,0,52,0,0,0],
+["B76 Rolling Wah",36,0,0,0,105,0,0,0,60,9,0,127,0,1,77,0,55,55,127,105,0,1,0,0,52,0,0,0],
+["B77 Ping Bell",0,11,0,0,104,0,0,0,76,127,0,0,127,1,83,0,0,23,23,57,1,1,0,0,52,0,0,0],
+["B78 Brassy Organ",16,0,0,0,68,56,0,0,8,0,87,0,52,1,14,0,0,36,109,0,1,2,1,0,52,0,0,0],
+["B81 Low Dark Strings",21,45,0,5,81,0,0,0,71,0,0,0,103,1,40,0,91,23,109,42,2,2,0,0,52,0,0,0],
+["B82 Piccolo Trumpet",51,127,0,0,73,0,0,0,0,0,94,0,127,1,97,1,23,44,51,11,0,0,0,0,52,0,0,0],
+["B83 Cello",57,45,0,21,0,0,0,0,75,0,3,1,45,1,109,0,63,65,90,34,0,0,0,0,52,0,0,0],
+["B84 High Strings",80,0,0,10,70,0,0,0,92,0,0,0,71,1,48,0,51,57,57,41,2,2,0,0,52,0,0,0],
+["B85 Rocket Men",108,0,0,0,0,0,0,0,110,127,80,63,127,0,0,0,0,127,51,89,2,1,0,0,52,0,0,0],
+["B86 Forbidden Planet",50,11,0,0,44,9,0,126,29,4,88,5,95,1,79,0,0,48,23,42,1,1,1,0,52,0,0,0],
+["B87 Froggy",78,0,0,0,0,127,0,42,55,127,43,0,127,0,77,1,0,0,0,0,0,1,1,0,52,0,0,0],
+["B88 Owgan",50,0,0,0,45,56,0,0,38,84,32,0,127,1,101,0,0,49,55,0,0,2,1,0,52,0,0,0],
+["Acid bass",3,0,0,0,72,35,0,0,0,84,77,21,0,1,48,0,0,113,0,0,0,2,1,0,35,0,0,0],
+["Another echo bass",0,0,0,0,102,127,0,42,43,47,13,16,127,1,64,0,0,99,86,52,1,2,1,0,35,0,0,0],
+["Bell bass",1,0,0,0,32,107,0,0,40,48,66,64,56,1,55,0,0,18,55,49,0,1,1,0,35,0,0,0],
+["Jungle bass",0,0,0,0,0,127,0,0,26,0,0,0,0,1,63,0,3,127,127,12,2,1,1,0,35,0,0,0],
+["LFO wow bass",7,0,0,0,0,0,0,0,86,0,0,127,0,0,78,0,0,25,8,2,2,1,0,0,35,0,0,0],
+["Nasty bass",0,0,0,0,103,127,0,42,68,84,7,0,127,1,64,0,0,99,86,14,0,1,1,0,35,0,0,0],
+["Nasty bass (unison)",0,0,0,0,103,127,0,42,68,84,7,0,127,1,64,0,0,99,86,52,1,1,1,0,35,0,0,0],
+["Quiet bass",0,16,0,0,78,127,0,0,50,0,0,0,33,1,58,1,4,26,54,17,0,1,1,0,35,0,0,0],
+["Resonant bass",0,0,0,0,0,127,0,0,0,68,64,0,127,1,64,0,0,61,0,0,0,1,1,0,35,0,0,0],
+["Sick resonant bass",0,16,0,0,78,127,0,0,50,114,0,0,33,1,55,1,4,26,54,17,0,1,1,0,35,0,0,0],
+["Slow LFO string bass",1,0,0,0,32,107,0,0,40,48,66,64,56,1,56,0,0,23,66,25,2,2,1,0,35,0,0,0],
+["Thick bass (mono)",0,127,0,0,0,0,0,42,48,0,0,0,0,0,97,0,0,127,0,17,0,1,0,0,35,0,0,0],
+["Very dull sub bass",1,0,0,0,0,107,0,0,27,17,66,0,56,1,56,0,0,23,66,25,0,1,1,0,35,0,0,0],
+["Wobbly bass",90,0,0,0,102,127,0,0,26,0,0,0,0,1,127,0,3,127,127,12,0,1,1,0,35,0,0,0],
+["Fat bass",0,43,0,0,0,127,7,0,29,56,64,44,0,1,57,0,0,25,30,26,2,1,1,0,35,0,0,0],
+["Bowed bass",0,0,0,0,0,127,0,0,44,39,0,0,0,1,127,0,60,111,127,33,0,0,1,0,35,0,0,0],
+["Buzzy sub-bass",0,127,0,0,0,0,0,0,45,40,79,0,0,0,52,0,0,25,8,2,0,1,0,0,35,0,0,0],
+["Extremely nice bass",3,0,0,0,72,35,0,0,0,84,77,21,0,1,48,0,0,113,0,0,1,2,1,0,35,0,0,0],
+["Fast LFO bass",7,0,0,0,0,0,0,84,60,31,0,32,0,1,66,1,0,127,127,6,0,1,0,0,35,0,0,0],
+["Funky noise bass",0,127,0,0,103,127,67,0,0,50,127,21,0,0,65,0,0,12,58,0,0,0,1,0,35,0,0,0],
+["Funky less noisy bass",0,0,0,0,103,127,49,0,0,14,127,0,0,1,127,0,0,20,40,0,0,1,1,0,35,0,0,0],
+["Sub bass",0,127,0,0,0,0,0,0,64,0,0,32,0,0,78,0,0,25,8,2,2,1,0,0,35,0,0,0],
+["TG loud noise",3,0,0,0,72,35,127,0,6,0,77,21,0,1,127,0,0,127,0,0,0,2,1,0,35,0,0,0],
+["TG noise bass",3,0,0,0,72,35,127,0,6,0,77,21,0,1,62,0,0,127,0,0,0,2,1,0,35,0,0,0],
+["TG noise treble",3,0,0,0,72,35,127,0,6,0,77,21,0,1,48,0,0,127,0,0,0,2,1,0,35,0,0,0],
+["Synth piano",1,0,0,0,32,127,0,42,21,0,66,0,56,1,56,0,0,58,76,58,0,2,1,0,35,0,0,0],
+["Disturbed piano",127,16,0,0,78,0,0,42,50,14,0,0,33,1,127,1,4,26,54,52,1,1,0,0,35,0,0,0],
+["Ghost piano",0,16,0,0,78,0,0,42,50,14,0,0,33,1,127,1,4,26,54,52,2,1,0,0,35,0,0,0],
+["Ghost piano backwards",42,0,0,0,103,0,0,42,50,51,0,0,33,1,127,1,42,0,24,67,2,0,0,0,35,0,0,0],
+["Shadow ghost echo",0,16,0,0,78,0,0,42,50,14,0,0,33,1,127,1,4,26,54,52,1,1,0,0,35,0,0,0],
+["Shadow forest piano",42,0,0,0,103,0,0,42,50,14,0,0,33,1,127,1,4,26,54,52,2,0,0,0,35,0,0,0],
+["Shadow ghost piano",0,16,0,0,78,0,0,42,50,14,0,0,33,1,127,1,4,26,54,52,0,1,0,0,35,0,0,0],
+["Slow LFO piano",1,0,0,0,32,107,0,126,0,32,66,64,56,1,127,0,0,63,72,65,2,2,1,0,35,0,0,0],
+["Sick of names already?",0,16,0,0,78,127,0,0,59,40,0,0,0,1,56,1,0,94,127,31,0,1,1,0,35,0,0,0],
+["Very quiet thump",2,0,0,29,102,0,127,0,21,0,32,0,0,0,127,0,0,19,30,0,2,1,0,0,35,0,0,0],
+["Tom Thump",3,0,0,0,72,127,127,0,6,0,77,0,0,1,127,0,0,13,0,0,0,2,1,0,35,0,0,0],
+["Could be a snare",4,0,0,0,0,0,127,126,127,0,0,0,0,1,64,0,0,127,50,22,0,1,0,0,35,0,0,0],
+["Descending thump",2,0,0,29,102,0,41,0,21,119,32,0,0,0,127,0,0,19,25,0,0,1,0,0,35,0,0,0],
+["Dull sneeze snare",0,0,0,0,0,0,127,126,73,0,47,0,0,1,55,0,0,15,0,0,0,1,0,0,35,0,0,0],
+["Pulsating thump",1,0,0,0,32,107,0,0,7,127,44,0,0,1,127,0,0,18,55,49,0,1,1,0,35,0,0,0],
+["Bottle blow",1,18,0,0,0,8,64,84,104,16,5,0,16,1,0,0,4,0,16,32,2,1,1,0,35,0,0,0],
+["Brass (DC)",0,16,0,0,0,127,0,126,63,0,127,0,33,1,127,0,80,19,127,17,0,0,1,0,35,0,0,0],
+["Buzzy synth lead",3,0,0,10,64,114,0,126,74,8,108,127,127,1,109,0,0,127,127,43,2,1,1,0,35,0,0,0],
+["Classic string",1,0,0,0,32,107,0,0,40,48,66,64,56,1,63,0,0,63,72,65,2,2,1,0,35,0,0,0],
+["Echo string bass",1,0,0,0,32,107,0,0,53,48,66,64,56,1,72,0,0,63,72,65,2,2,1,0,35,0,0,0],
+["Excessive PWM lead",4,0,0,0,112,0,0,84,75,0,13,56,127,1,64,0,0,127,62,35,0,1,0,0,35,0,0,0],
+["Fearsome lead",26,0,0,0,102,0,0,0,24,0,127,127,127,1,51,0,0,95,105,12,1,2,0,0,35,0,0,0],
+["French horn",0,16,0,0,0,127,0,0,50,0,0,0,33,1,67,1,30,45,127,17,0,1,1,0,35,0,0,0],
+["Harsh self-oscillation",0,16,0,0,78,0,0,42,50,127,0,127,33,1,90,1,4,26,54,52,1,1,0,0,35,0,0,0],
+["Long phase noise res",1,0,0,0,32,107,0,0,11,127,66,64,56,1,66,0,0,63,72,65,2,2,1,0,35,0,0,0],
+["Non-stringy wow lead",4,0,0,0,102,0,0,126,46,94,13,56,127,1,64,0,0,127,62,35,0,1,0,0,35,0,0,0],
+["Pizzicato ha ha ha",3,0,0,0,72,0,33,0,22,0,77,0,0,1,127,0,0,13,0,0,0,1,0,0,35,0,0,0],
+["PWM string wash",3,0,0,0,72,35,24,0,0,37,127,21,0,1,68,0,0,85,127,43,2,2,1,0,35,0,0,0],
+["Reclusive string pad",5,0,0,0,103,0,3,0,73,67,0,14,0,1,42,0,29,26,54,21,0,2,0,0,35,0,0,0],
+["Repeated wow",5,0,0,0,103,0,0,0,73,81,0,98,0,1,127,0,29,26,54,21,0,2,0,0,35,0,0,0],
+["Resonant release",1,0,0,0,32,107,0,0,82,115,66,64,56,1,127,1,0,63,72,65,0,2,1,0,35,0,0,0],
+["Short bright string",26,0,0,0,102,0,0,0,24,0,127,127,127,1,51,0,0,95,105,12,1,2,0,0,35,0,0,0],
+["Slow release acid",0,0,0,0,103,127,0,42,68,84,7,0,127,1,64,0,0,99,86,52,0,1,1,0,35,0,0,0],
+["Soft backwards",0,127,0,0,0,0,0,0,64,0,0,32,0,0,127,0,65,25,8,2,2,1,0,0,35,0,0,0],
+["Stoopid bubbly noise",127,30,0,0,50,127,127,126,0,127,127,127,127,1,58,0,0,95,105,31,2,0,1,0,35,0,0,0],
+["Strange quiet patch",127,0,0,0,0,0,0,0,42,0,0,0,0,1,63,0,21,0,127,12,0,2,0,0,35,0,0,0],
+["Stupid noisy noise",0,127,0,0,103,127,67,0,28,0,127,21,0,0,53,0,0,12,58,0,0,0,1,0,35,0,0,0],
+["Stylophone",42,0,0,0,103,0,0,42,67,0,0,0,127,1,127,1,0,26,54,19,0,0,0,0,35,0,0,0],
+["Sweeping down",0,43,0,0,0,127,7,0,29,56,64,44,0,1,57,0,0,58,30,26,2,1,1,0,35,0,0,0],
+["Sweeping down noise",0,43,0,0,0,127,7,0,29,119,64,44,0,1,57,0,0,58,30,26,2,1,1,0,35,0,0,0],
+["Synth Clarinet",20,16,0,0,0,0,0,84,60,0,0,0,0,1,66,1,0,127,127,6,0,1,0,0,35,0,0,0],
+["Resonance Won't Die",0,0,0,0,103,0,0,42,50,127,64,44,0,1,64,0,41,99,28,127,0,1,0,0,35,0,0,0],
+["Thin strings",1,0,0,0,50,127,0,126,82,0,127,88,127,1,58,0,0,95,105,31,2,1,1,0,35,0,0,0],
+["Wacky LFO resonance",94,45,0,0,103,127,0,0,0,127,127,76,0,0,127,0,0,12,58,0,0,2,1,0,35,0,0,0],
+["Wacky noise bubbles",127,30,0,0,50,127,127,126,0,127,127,127,127,1,58,0,0,95,105,31,2,0,1,0,35,0,0,0],
+["Wobbly mad strings",88,0,0,0,50,127,0,0,24,0,127,127,127,1,58,0,0,95,105,31,2,2,1,0,35,0,0,0],
+["Just Noise (tm)",0,16,0,36,33,0,127,126,127,0,127,0,2,1,60,0,4,13,0,0,0,1,0,0,35,0,0,0],
+["Churcher 01",1,0,0,4,0,0,0,126,0,0,17,0,1,1,32,0,10,0,32,4,2,1,0,0,35,0,0,0],
+["Churcher 02",1,2,0,2,64,8,0,126,8,1,1,1,24,1,8,0,0,16,0,0,2,1,1,0,35,0,0,0],
+["Churcher 03",3,0,0,0,0,2,0,126,0,0,0,66,16,1,8,0,0,0,0,0,2,1,1,0,35,0,0,0],
+["Churcher 04",17,0,0,3,0,0,0,126,0,0,64,0,0,1,48,0,64,0,1,4,2,0,0,0,35,0,0,0],
+["Churcher 05",1,0,0,64,0,0,16,126,0,0,0,0,0,1,0,0,0,0,64,0,2,1,0,0,35,0,0,0],
+["Churcher 06",1,0,0,0,0,22,0,42,0,64,4,40,1,1,0,0,0,69,10,0,2,1,1,0,35,0,0,0]
+];
+const PRESETS=P.map(a=>({name:a[0],lfoRate:a[1],lfoDelay:a[2],lfoWave:a[3],dcoLfo:a[4],dcoPwm:a[5],dcoSub:a[6],dcoNoise:a[7],hpf:a[8],vcfFreq:a[9],vcfRes:a[10],vcfEnv:a[11],vcfLfo:a[12],vcfKybd:a[13],vcfPol:a[14],vcaLevel:a[15],vcaMode:a[16],envA:a[17],envD:a[18],envS:a[19],envR:a[20],chorusMode:a[21],dcoWave:a[22],dcoSubSw:a[23],arpOn:a[24],arpRate:a[25],arpMode:a[26],arpRange:a[27],portamento:a[28]}));
+document.getElementById('preset-count').textContent=PRESETS.length;
+
+// ─── STATE ───
+const S={
+  patchIdx:23,powerOn:true,
+  lfoRate:40,lfoDelay:0,lfoWave:0,
+  dcoLfo:0,dcoPwm:0,dcoWave:1,dcoSub:30,dcoNoise:0,
+  hpf:0,vcfFreq:90,vcfRes:20,vcfEnv:60,vcfLfo:0,vcfKybd:64,vcfPol:true,
+  vcaLevel:100,vcaMode:0,envA:5,envD:40,envS:80,envR:30,
+  chorusMode:1,volume:100,portamento:0,
+  arpOn:false,arpRate:64,arpMode:0,arpRange:0,
+  transpose:false,hold:false,polyMode:2,
+  modDco:true,modVcf:false,modLfo:false
+};
+
+// ─── AUDIO ENGINE ───
+let audioCtx=null,analyserNode=null,masterGain=null,dryGain=null,chorusGain=null,chorusDelayL=null,chorusDelayR=null,chorusLfo=null;
+const activeNotes={};
+
+function getAudioCtx(){
+  if(!audioCtx){
+    audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    analyserNode=audioCtx.createAnalyser();analyserNode.fftSize=2048;
+    masterGain=audioCtx.createGain();masterGain.gain.value=0.4;
+    dryGain=audioCtx.createGain();dryGain.gain.value=0.7;
+    chorusGain=audioCtx.createGain();chorusGain.gain.value=0.5;
+    chorusDelayL=audioCtx.createDelay(0.1);chorusDelayL.delayTime.value=0.012;
+    chorusDelayR=audioCtx.createDelay(0.1);chorusDelayR.delayTime.value=0.018;
+    chorusLfo=audioCtx.createOscillator();chorusLfo.type="sine";chorusLfo.frequency.value=0.5;
+    const lgL=audioCtx.createGain();lgL.gain.value=0.003;
+    const lgR=audioCtx.createGain();lgR.gain.value=0.004;
+    chorusLfo.connect(lgL);chorusLfo.connect(lgR);lgL.connect(chorusDelayL.delayTime);lgR.connect(chorusDelayR.delayTime);chorusLfo.start();
+    dryGain.connect(masterGain);chorusGain.connect(chorusDelayL);chorusGain.connect(chorusDelayR);
+    chorusDelayL.connect(masterGain);chorusDelayR.connect(masterGain);
+    masterGain.connect(analyserNode);analyserNode.connect(audioCtx.destination);
+    startScope();
+  }
+  return audioCtx;
+}
+
+function updateChorus(){
+  if(!chorusGain)return;
+  if(S.chorusMode===0){chorusGain.gain.value=0;dryGain.gain.value=1}
+  else if(S.chorusMode===1){chorusGain.gain.value=0.35;dryGain.gain.value=0.65;if(chorusLfo)chorusLfo.frequency.value=0.5}
+  else{chorusGain.gain.value=0.5;dryGain.gain.value=0.5;if(chorusLfo)chorusLfo.frequency.value=1.2}
+}
+
+function midiToFreq(n){return 440*Math.pow(2,(n-69)/12)}
+
+function noteOn(note){
+  if(!S.powerOn)return;
+  const ctx=getAudioCtx();if(ctx.state==="suspended")ctx.resume();
+  if(activeNotes[note])return;
+  const osc=ctx.createOscillator();osc.type=S.dcoWave===0?"sawtooth":S.dcoWave===1?"square":"sawtooth";osc.frequency.value=midiToFreq(note);
+  let osc2=null;if(S.dcoWave===2){osc2=ctx.createOscillator();osc2.type="square";osc2.frequency.value=midiToFreq(note)}
+  const subOsc=ctx.createOscillator();subOsc.type="square";subOsc.frequency.value=midiToFreq(note)/2;
+  const subG=ctx.createGain();subG.gain.value=S.dcoSub/127*0.4;
+  const filter=ctx.createBiquadFilter();filter.type="lowpass";
+  const baseFreq=100+(S.vcfFreq/127)*8000;const envAmt=(S.vcfEnv/127)*5000*(S.vcfPol?1:-1);
+  filter.frequency.value=Math.max(20,Math.min(20000,baseFreq));filter.Q.value=0.5+(S.vcfRes/127)*20;
+  const hpFilter=ctx.createBiquadFilter();hpFilter.type="highpass";hpFilter.frequency.value=20+(S.hpf/127)*2000;hpFilter.Q.value=0.7;
+  const vca=ctx.createGain();vca.gain.value=0;
+  const aTime=0.005+(S.envA/127)*3,dTime=0.01+(S.envD/127)*3,sLevel=(S.envS/127)*(S.vcaLevel/127),now=ctx.currentTime;
+  vca.gain.setValueAtTime(0,now);vca.gain.linearRampToValueAtTime(S.vcaLevel/127,now+aTime);vca.gain.linearRampToValueAtTime(sLevel,now+aTime+dTime);
+  filter.frequency.setValueAtTime(baseFreq,now);filter.frequency.linearRampToValueAtTime(Math.max(20,Math.min(20000,baseFreq+envAmt)),now+aTime);filter.frequency.linearRampToValueAtTime(Math.max(20,Math.min(20000,baseFreq+envAmt*(S.envS/127))),now+aTime+dTime);
+  osc.connect(filter);if(osc2)osc2.connect(filter);subOsc.connect(subG);subG.connect(filter);filter.connect(hpFilter);hpFilter.connect(vca);vca.connect(dryGain);vca.connect(chorusGain);
+  osc.start(now);if(osc2)osc2.start(now);subOsc.start(now);
+  activeNotes[note]={osc,osc2,subOsc,filter,hpFilter,vca};
+  const el=document.querySelector(`[data-note="${note}"]`);if(el)el.classList.add('pressed');
+}
+
+function noteOff(note){
+  const n=activeNotes[note];if(!n)return;
+  const ctx=audioCtx;if(!ctx)return;
+  const rTime=0.01+(S.envR/127)*4,now=ctx.currentTime;
+  n.vca.gain.cancelScheduledValues(now);n.vca.gain.setValueAtTime(n.vca.gain.value,now);n.vca.gain.linearRampToValueAtTime(0,now+rTime);
+  n.filter.frequency.cancelScheduledValues(now);
+  setTimeout(()=>{try{n.osc.stop()}catch{}try{if(n.osc2)n.osc2.stop()}catch{}try{n.subOsc.stop()}catch{}},rTime*1000+50);
+  delete activeNotes[note];
+  const el=document.querySelector(`[data-note="${note}"]`);if(el)el.classList.remove('pressed');
+}
+
+// ─── SCOPE ───
+let scopeCanvas,scopeCtx;
+function startScope(){
+  if(!scopeCanvas)return;
+  const W=scopeCanvas.width,H=scopeCanvas.height;
+  function draw(){
+    requestAnimationFrame(draw);
+    scopeCtx.fillStyle="#0a0a0a";scopeCtx.fillRect(0,0,W,H);
+    scopeCtx.strokeStyle="#1a3a1a";scopeCtx.lineWidth=0.5;
+    for(let i=0;i<H;i+=8){scopeCtx.beginPath();scopeCtx.moveTo(0,i);scopeCtx.lineTo(W,i);scopeCtx.stroke()}
+    for(let i=0;i<W;i+=8){scopeCtx.beginPath();scopeCtx.moveTo(i,0);scopeCtx.lineTo(i,H);scopeCtx.stroke()}
+    if(analyserNode){
+      const buf=new Uint8Array(analyserNode.fftSize);analyserNode.getByteTimeDomainData(buf);
+      scopeCtx.strokeStyle="#33ff33";scopeCtx.lineWidth=1.5;scopeCtx.shadowColor="#33ff33";scopeCtx.shadowBlur=4;scopeCtx.beginPath();
+      const sw=W/buf.length;for(let i=0;i<buf.length;i++){const y=(buf[i]/255)*H;i===0?scopeCtx.moveTo(0,y):scopeCtx.lineTo(i*sw,y)}
+      scopeCtx.stroke();scopeCtx.shadowBlur=0;
+    }else{
+      scopeCtx.strokeStyle="#33ff33";scopeCtx.lineWidth=1.5;scopeCtx.shadowColor="#33ff33";scopeCtx.shadowBlur=4;scopeCtx.beginPath();scopeCtx.moveTo(0,H/2);
+      for(let i=0;i<W;i++)scopeCtx.lineTo(i,H/2+Math.sin(i*.05)*3+Math.sin(i*.13)*2);scopeCtx.stroke();scopeCtx.shadowBlur=0;
+    }
+  }
+  draw();
+}
+
+// ─── KILL ALL VOICES ───
+function allNotesOff(){
+  Object.keys(activeNotes).forEach(note=>{
+    const n=activeNotes[note];
+    if(n){
+      const now=audioCtx?audioCtx.currentTime:0;
+      try{n.vca.gain.cancelScheduledValues(now);n.vca.gain.setValueAtTime(0,now)}catch{}
+      try{n.osc.stop()}catch{}
+      try{if(n.osc2)n.osc2.stop()}catch{}
+      try{n.subOsc.stop()}catch{}
+    }
+    delete activeNotes[note];
+    const el=document.querySelector(`[data-note="${note}"]`);if(el)el.classList.remove('pressed');
+  });
+  heldKeys.clear();
+}
+
+// ─── PRESET LOADING ───
+function loadPreset(idx){
+  const p=PRESETS[idx];if(!p)return;
+  allNotesOff();
+  S.patchIdx=idx;S.lfoRate=p.lfoRate;S.lfoDelay=p.lfoDelay;S.lfoWave=p.lfoWave;
+  S.dcoLfo=p.dcoLfo;S.dcoPwm=p.dcoPwm;S.dcoSub=p.dcoSub;S.dcoNoise=p.dcoNoise;
+  S.hpf=p.hpf;S.dcoWave=p.dcoWave;
+  S.vcfFreq=p.vcfFreq;S.vcfRes=p.vcfRes;S.vcfEnv=p.vcfEnv;S.vcfLfo=p.vcfLfo;S.vcfKybd=p.vcfKybd;S.vcfPol=!!p.vcfPol;
+  S.vcaLevel=p.vcaLevel;S.vcaMode=p.vcaMode;
+  S.envA=p.envA;S.envD=p.envD;S.envS=p.envS;S.envR=p.envR;
+  S.chorusMode=p.chorusMode;
+  S.arpOn=!!p.arpOn;S.arpRate=p.arpRate;S.arpMode=p.arpMode;S.arpRange=p.arpRange;
+  S.portamento=p.portamento;
+  updateChorus();
+  if(masterGain)masterGain.gain.value=(S.volume/127)*0.5;
+  updateAllUI();
+}
+
+// ─── UI BUILDERS ───
+const sliders={};const toggles={};
+
+function makeSlider(parent,key,label){
+  const wrap=document.createElement('div');wrap.className='slider-wrap';
+  const track=document.createElement('div');track.className='slider-track';
+  const thumb=document.createElement('div');thumb.className='slider-thumb';
+  track.appendChild(thumb);wrap.appendChild(track);
+  if(label){const lbl=document.createElement('div');lbl.className='slider-label';lbl.textContent=label;wrap.appendChild(lbl)}
+  parent.appendChild(wrap);
+  sliders[key]={track,thumb};
+  function updateThumb(){const pct=S[key]/127;thumb.style.bottom=pct*(80-8)+'px'}
+  updateThumb();
+  let dragging=false;
+  function handleMove(clientY){const r=track.getBoundingClientRect();const pct=1-Math.max(0,Math.min(1,(clientY-r.top)/r.height));S[key]=Math.round(pct*127);updateThumb();if(key==='volume'&&masterGain)masterGain.gain.value=(S.volume/127)*0.5}
+  track.addEventListener('mousedown',e=>{e.preventDefault();dragging=true;handleMove(e.clientY);const mv=ev=>{if(dragging)handleMove(ev.clientY)};const up=()=>{dragging=false;window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up)};window.addEventListener('mousemove',mv);window.addEventListener('mouseup',up)});
+  track.addEventListener('touchstart',e=>{e.preventDefault();dragging=true;handleMove(e.touches[0].clientY);const mv=ev=>{if(dragging)handleMove(ev.touches[0].clientY)};const up=()=>{dragging=false;window.removeEventListener('touchmove',mv);window.removeEventListener('touchend',up)};window.addEventListener('touchmove',mv);window.addEventListener('touchend',up)});
+  if(MAPPABLE_PARAMS.includes(key))registerMappable(wrap,key);
+  return wrap;
+}
+
+function makeToggle(parent,key,value,label,size){
+  size=size||16;
+  const wrap=document.createElement('div');wrap.className='toggle';
+  const box=document.createElement('div');box.className='toggle-box';box.style.width=size+'px';box.style.height=size+'px';
+  wrap.appendChild(box);
+  if(label){const lbl=document.createElement('div');lbl.className='toggle-label';lbl.textContent=label;wrap.appendChild(lbl)}
+  parent.appendChild(wrap);
+  const tKey=key+'_'+value;
+  toggles[tKey]={box,key,value};
+  function update(){
+    const isOn=(typeof value==='boolean')?(S[key]===value):(S[key]===value);
+    box.className='toggle-box '+(isOn?'on':'off');
+  }
+  update();
+  wrap.addEventListener('click',()=>{
+    if(typeof value==='boolean')S[key]=!S[key];
+    else S[key]=value;
+    if(key==='chorusMode')updateChorus();
+    updateAllUI();
+  });
+  return wrap;
+}
+
+function makeKnob(parent,key,label,size){
+  size=size||28;
+  const wrap=document.createElement('div');wrap.className='knob-wrap';
+  const knob=document.createElement('div');knob.className='knob';knob.style.width=size+'px';knob.style.height=size+'px';
+  const line=document.createElement('div');line.className='knob-line';line.style.height=(size/2-4)+'px';
+  knob.appendChild(line);wrap.appendChild(knob);
+  if(label){const lbl=document.createElement('div');lbl.className='knob-label';lbl.textContent=label;wrap.appendChild(lbl)}
+  parent.appendChild(wrap);
+  function update(){const angle=-135+(S[key]/127)*270;line.style.transform=`translateX(-50%) rotate(${angle}deg)`}
+  update();
+  sliders[key]={update:update};
+  let dragging=false,startY=0,startVal=0;
+  knob.addEventListener('mousedown',e=>{e.preventDefault();dragging=true;startY=e.clientY;startVal=S[key];const mv=ev=>{if(!dragging)return;S[key]=Math.max(0,Math.min(127,Math.round(startVal+(startY-ev.clientY)*.8)));update();if(key==='volume'&&masterGain)masterGain.gain.value=(S.volume/127)*0.5};const up=()=>{dragging=false;window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up)};window.addEventListener('mousemove',mv);window.addEventListener('mouseup',up)});
+  if(MAPPABLE_PARAMS.includes(key))registerMappable(wrap,key);
+  return wrap;
+}
+
+function makeSection(parent,label,color,content){
+  const sec=document.createElement('div');sec.className='section';
+  const hdr=document.createElement('div');hdr.className='sec-header '+color;hdr.textContent=label;
+  const body=document.createElement('div');body.className='sec-body';
+  sec.appendChild(hdr);sec.appendChild(body);parent.appendChild(sec);
+  content(body);return sec;
+}
+
+function updateAllUI(){
+  // Update sliders
+  for(const[key,s]of Object.entries(sliders)){
+    if(s.thumb){const pct=S[key]/127;s.thumb.style.bottom=pct*(80-8)+'px'}
+    else if(s.update)s.update();
+  }
+  // Update toggles
+  for(const[tKey,t]of Object.entries(toggles)){
+    const isOn=S[t.key]===t.value;
+    t.box.className='toggle-box '+(isOn?'on':'off');
+  }
+  // Update patch display
+  const pd=document.getElementById('patch-name');if(pd)pd.textContent=PRESETS[S.patchIdx]?.name||'';
+  const pc=document.getElementById('patch-counter');if(pc)pc.textContent=`${S.patchIdx+1}/${PRESETS.length}`;
+  // Update LED
+  const led=document.getElementById('power-led');if(led)led.className='led '+(S.powerOn?'on':'off');
+}
+
+// ─── BUILD UI ───
+function buildPanel(){
+  const panel=document.getElementById('panel');
+  // POWER
+  const pw=document.createElement('div');pw.className='section';pw.style.minWidth='35px';
+  const pwh=document.createElement('div');pwh.className='sec-header blue';pwh.textContent='POWER';pw.appendChild(pwh);
+  const pwb=document.createElement('div');pwb.style.cssText='padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:4px';
+  const led=document.createElement('div');led.className='led on';led.id='power-led';pwb.appendChild(led);
+  makeKnob(pwb,'volume','',24);
+  pw.appendChild(pwb);panel.appendChild(pw);
+
+  // TRANS HOLD
+  const th=document.createElement('div');th.className='section';th.style.minWidth='50px';
+  const thh=document.createElement('div');thh.className='sec-header blue';thh.textContent='TRANS  HOLD';th.appendChild(thh);
+  const thb=document.createElement('div');thb.style.cssText='display:flex;gap:8px;padding:12px 4px';
+  makeToggle(thb,'transpose',true,'',16);makeToggle(thb,'hold',true,'',16);
+  th.appendChild(thb);panel.appendChild(th);
+
+  // ARPEGGIO
+  makeSection(panel,'ARPEGGIO','red',body=>{
+    makeToggle(body,'arpOn',true,'ON/OFF',16);
+    const mc=document.createElement('div');mc.className='col';
+    makeToggle(mc,'arpMode',0,'UP',12);makeToggle(mc,'arpMode',1,'DOWN',12);makeToggle(mc,'arpMode',2,'U+D',12);
+    body.appendChild(mc);
+    const rc=document.createElement('div');rc.className='col';rc.style.gap='2px';
+    for(let r=0;r<4;r++)makeToggle(rc,'arpRange',r,''+(r+1),10);
+    body.appendChild(rc);
+    makeSlider(body,'arpRate','RATE');
+  });
+
+  // LFO
+  makeSection(panel,'LFO','blue',body=>{
+    makeSlider(body,'lfoRate','RATE');makeSlider(body,'lfoDelay','DELAY');
+    const wc=document.createElement('div');wc.className='col';wc.style.gap='4px';
+    makeToggle(wc,'lfoWave',0,'▽',12);makeToggle(wc,'lfoWave',1,'□',12);
+    body.appendChild(wc);
+  });
+
+  // DCO
+  makeSection(panel,'DCO','blue',body=>{
+    body.style.minWidth='100px';
+    makeSlider(body,'dcoLfo','LFO');makeSlider(body,'dcoPwm','PWM');
+    const wc=document.createElement('div');wc.className='col';
+    makeToggle(wc,'dcoWave',0,'SAW',12);makeToggle(wc,'dcoWave',1,'PUL',12);makeToggle(wc,'dcoWave',2,'BOTH',12);
+    body.appendChild(wc);
+    makeSlider(body,'dcoSub','SUB');makeSlider(body,'dcoNoise','NOISE');
+  });
+
+  // HPF
+  makeSection(panel,'HPF','blue',body=>{makeSlider(body,'hpf','FREQ')});
+
+  // VCF
+  makeSection(panel,'VCF','blue',body=>{
+    body.style.minWidth='100px';
+    makeSlider(body,'vcfFreq','FREQ');makeSlider(body,'vcfRes','RES');makeSlider(body,'vcfEnv','ENV');makeSlider(body,'vcfLfo','LFO');makeSlider(body,'vcfKybd','KYBD');
+    makeToggle(body,'vcfPol',true,'+',12);
+  });
+
+  // VCA
+  makeSection(panel,'VCA','blue',body=>{
+    makeSlider(body,'vcaLevel','LEVEL');
+    const mc=document.createElement('div');mc.className='col';mc.style.gap='4px';
+    makeToggle(mc,'vcaMode',0,'ENV',12);makeToggle(mc,'vcaMode',1,'GATE',12);
+    body.appendChild(mc);
+  });
+
+  // ENV
+  makeSection(panel,'ENV','blue',body=>{
+    makeSlider(body,'envA','A');makeSlider(body,'envD','D');makeSlider(body,'envS','S');makeSlider(body,'envR','R');
+  });
+
+  // CHORUS
+  makeSection(panel,'CHORUS','red',body=>{
+    makeToggle(body,'chorusMode',0,'OFF',14);makeToggle(body,'chorusMode',1,'I',14);makeToggle(body,'chorusMode',2,'II',14);
+  });
+
+  // DISPLAY
+  const disp=document.createElement('div');disp.style.cssText='margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:185px';
+  scopeCanvas=document.createElement('canvas');scopeCanvas.width=180;scopeCanvas.height=70;scopeCanvas.className='scope-canvas';
+  scopeCtx=scopeCanvas.getContext('2d');
+  // Draw idle scope
+  scopeCtx.fillStyle="#0a0a0a";scopeCtx.fillRect(0,0,180,70);
+  scopeCtx.strokeStyle="#33ff33";scopeCtx.lineWidth=1.5;scopeCtx.beginPath();scopeCtx.moveTo(0,35);
+  for(let i=0;i<180;i++)scopeCtx.lineTo(i,35+Math.sin(i*.05)*3+Math.sin(i*.13)*2);scopeCtx.stroke();
+  disp.appendChild(scopeCanvas);
+  const pd=document.createElement('div');pd.className='patch-display';pd.id='patch-name';pd.textContent='';disp.appendChild(pd);
+  const nav=document.createElement('div');nav.style.cssText='display:flex;gap:3px;align-items:center';
+  const prevBtn=document.createElement('button');prevBtn.className='patch-btn';prevBtn.textContent='◀';prevBtn.onclick=()=>{loadPreset(Math.max(0,S.patchIdx-1))};
+  const counter=document.createElement('span');counter.className='patch-counter';counter.id='patch-counter';
+  const nextBtn=document.createElement('button');nextBtn.className='patch-btn';nextBtn.textContent='▶';nextBtn.onclick=()=>{loadPreset(Math.min(PRESETS.length-1,S.patchIdx+1))};
+  nav.appendChild(prevBtn);nav.appendChild(counter);nav.appendChild(nextBtn);disp.appendChild(nav);
+  panel.appendChild(disp);
+}
+
+function buildLowerLeft(){
+  const ll=document.getElementById('lower-left');
+  const knobs=document.createElement('div');knobs.className='row';
+  makeKnob(knobs,'volume','VOL',22);makeKnob(knobs,'portamento','PORT',22);
+  ll.appendChild(knobs);
+  const mods=document.createElement('div');mods.className='row';mods.style.gap='4px';
+  makeToggle(mods,'modDco',true,'DCO',10);makeToggle(mods,'modVcf',true,'VCF',10);makeToggle(mods,'modLfo',true,'LFO',10);
+  ll.appendChild(mods);
+  const poly=document.createElement('div');poly.className='col';poly.style.gap='2px';
+  makeToggle(poly,'polyMode',0,'MONO',10);makeToggle(poly,'polyMode',1,'POLY1',10);makeToggle(poly,'polyMode',2,'POLY2',10);
+  ll.appendChild(poly);
+  const pl=document.createElement('div');pl.className='pitch-lever';
+  const pli=document.createElement('div');pli.className='pitch-lever-inner';pl.appendChild(pli);
+  ll.appendChild(pl);
+}
+
+function buildKeyboard(){
+  const kb=document.getElementById('keyboard');
+  const NUM_KEYS=61,START_NOTE=36;
+  const blackOffsets={1:-7,3:-5,6:-7,8:-6,10:-5};
+  let whiteX=0;const whiteKeys=[],blackKeys=[];
+  for(let i=0;i<NUM_KEYS;i++){const note=START_NOTE+i;const s=note%12;if(![1,3,6,8,10].includes(s)){whiteKeys.push({note,x:whiteX});whiteX+=19}}
+  let wi=0;
+  for(let i=0;i<NUM_KEYS;i++){const note=START_NOTE+i;const s=note%12;if([1,3,6,8,10].includes(s)){blackKeys.push({note,x:wi*19+19+(blackOffsets[s]||-6)})}else wi++}
+  kb.style.width=whiteKeys.length*19+'px';
+  whiteKeys.forEach(k=>{const el=document.createElement('div');el.className='key key-white';el.dataset.note=k.note;el.style.left=k.x+'px';kb.appendChild(el)});
+  blackKeys.forEach(k=>{const el=document.createElement('div');el.className='key key-black';el.dataset.note=k.note;el.style.left=k.x+'px';kb.appendChild(el)});
+
+  let mouseDown=false;
+  kb.addEventListener('mousedown',e=>{const n=e.target.dataset.note;if(n){mouseDown=true;noteOn(+n)}});
+  kb.addEventListener('mouseup',e=>{mouseDown=false;const n=e.target.dataset.note;if(n)noteOff(+n)});
+  kb.addEventListener('mouseleave',()=>{if(mouseDown){mouseDown=false;Object.keys(activeNotes).forEach(n=>noteOff(+n))}});
+  kb.addEventListener('mouseover',e=>{if(mouseDown){const n=e.target.dataset.note;if(n)noteOn(+n)}});
+  kb.addEventListener('mouseout',e=>{if(mouseDown){const n=e.target.dataset.note;if(n)noteOff(+n)}});
+  // Touch
+  kb.addEventListener('touchstart',e=>{e.preventDefault();Array.from(e.changedTouches).forEach(t=>{const el=document.elementFromPoint(t.clientX,t.clientY);if(el&&el.dataset.note)noteOn(+el.dataset.note)})},{passive:false});
+  kb.addEventListener('touchend',e=>{Array.from(e.changedTouches).forEach(t=>{const el=document.elementFromPoint(t.clientX,t.clientY);if(el&&el.dataset.note)noteOff(+el.dataset.note)})});
+}
+
+// ─── COMPUTER KEYBOARD ───
+const keyMap={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12,o:13,l:14,p:15};
+const heldKeys=new Set();
+window.addEventListener('keydown',e=>{
+  if(e.repeat)return;const k=e.key.toLowerCase();
+  if(k==='arrowleft'){loadPreset(Math.max(0,S.patchIdx-1));return}
+  if(k==='arrowright'){loadPreset(Math.min(PRESETS.length-1,S.patchIdx+1));return}
+  if(keyMap[k]!==undefined&&!heldKeys.has(k)){heldKeys.add(k);noteOn(60+keyMap[k])}
+});
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(keyMap[k]!==undefined){heldKeys.delete(k);noteOff(60+keyMap[k])}});
+
+// ─── MIDI SYSTEM ───
+// Default Launchkey 25 CC mappings (knobs = CC 21-28)
+const midiCCMap={
+  21:'vcfFreq', 22:'vcfRes', 23:'vcfEnv', 24:'envA',
+  25:'envD', 26:'envS', 27:'envR', 28:'vcaLevel'
+};
+// Reverse lookup: param -> CC
+function ccForParam(param){for(const[cc,p]of Object.entries(midiCCMap)){if(p===param)return+cc}return null}
+// All mappable parameter keys
+const MAPPABLE_PARAMS=['lfoRate','lfoDelay','dcoLfo','dcoPwm','dcoSub','dcoNoise','hpf',
+  'vcfFreq','vcfRes','vcfEnv','vcfLfo','vcfKybd','vcaLevel','envA','envD','envS','envR',
+  'arpRate','volume','portamento'];
+// Friendly names
+const PARAM_NAMES={lfoRate:'LFO Rate',lfoDelay:'LFO Delay',dcoLfo:'DCO LFO',dcoPwm:'DCO PWM',
+  dcoSub:'DCO Sub',dcoNoise:'DCO Noise',hpf:'HPF Freq',vcfFreq:'VCF Freq',vcfRes:'VCF Res',
+  vcfEnv:'VCF Env',vcfLfo:'VCF LFO',vcfKybd:'VCF Kybd',vcaLevel:'VCA Level',
+  envA:'ENV Attack',envD:'ENV Decay',envS:'ENV Sustain',envR:'ENV Release',
+  arpRate:'ARP Rate',volume:'Volume',portamento:'Portamento'};
+
+let midiAccess=null,midiConnected=false,midiLearnActive=false,midiLearnParam=null;
+let midiActivity=0; // timestamp of last activity for LED blink
+
+// MIDI status indicator element
+let midiStatusEl=null;
+
+function createMidiStatus(){
+  const footer=document.querySelector('.footer');
+  midiStatusEl=document.createElement('span');
+  midiStatusEl.className='midi-status';
+  midiStatusEl.style.marginLeft='12px';
+  midiStatusEl.innerHTML='<span class="midi-dot disconnected" id="midi-dot"></span><span id="midi-label">MIDI: Scanning...</span>';
+  footer.appendChild(midiStatusEl);
+}
+
+async function initMIDI(){
+  createMidiStatus();
+  if(!navigator.requestMIDIAccess){
+    document.getElementById('midi-label').textContent='MIDI: Not supported (use Chrome)';return;
+  }
+  try{
+    midiAccess=await navigator.requestMIDIAccess({sysex:false});
+    midiAccess.onstatechange=onMIDIStateChange;
+    connectMIDIInputs();
+  }catch(e){
+    document.getElementById('midi-label').textContent='MIDI: Access denied';
+  }
+}
+
+function connectMIDIInputs(){
+  let found=false;
+  midiAccess.inputs.forEach(input=>{
+    input.onmidimessage=onMIDIMessage;
+    found=true;
+  });
+  midiConnected=found;
+  const dot=document.getElementById('midi-dot');
+  const label=document.getElementById('midi-label');
+  if(found){
+    dot.className='midi-dot connected';
+    // Try to find device name
+    let name='Connected';
+    midiAccess.inputs.forEach(input=>{if(input.name)name=input.name});
+    label.textContent='MIDI: '+name;
+  }else{
+    dot.className='midi-dot disconnected';
+    label.textContent='MIDI: No device';
+  }
+}
+
+function onMIDIStateChange(){connectMIDIInputs()}
+
+function onMIDIMessage(msg){
+  const data=msg.data;
+  const status=data[0]&0xF0;
+  const channel=data[0]&0x0F;
+  const d1=data[1],d2=data.length>2?data[2]:0;
+
+  // Flash activity
+  midiActivity=Date.now();
+  const dot=document.getElementById('midi-dot');
+  if(dot&&!midiLearnActive){dot.style.boxShadow='0 0 8px #33ff33';setTimeout(()=>{if(dot)dot.style.boxShadow='0 0 4px #33ff33'},100)}
+
+  // Note On
+  if(status===0x90&&d2>0){noteOn(d1);return}
+  // Note Off
+  if(status===0x80||(status===0x90&&d2===0)){noteOff(d1);return}
+  // CC
+  if(status===0xB0){
+    // MIDI Learn mode?
+    if(midiLearnActive&&midiLearnParam){
+      // Remove old mapping for this CC
+      const oldParam=midiCCMap[d1];
+      // Remove old mapping for this param
+      for(const[cc,p]of Object.entries(midiCCMap)){if(p===midiLearnParam)delete midiCCMap[cc]}
+      // Assign new
+      midiCCMap[d1]=midiLearnParam;
+      finishMidiLearn(d1);
+      return;
+    }
+    // Normal CC processing
+    const param=midiCCMap[d1];
+    if(param){
+      S[param]=d2;
+      if(param==='volume'&&masterGain)masterGain.gain.value=(S.volume/127)*0.5;
+      updateAllUI();
+      updateCCBadges();
+    }
+    // Mod wheel (CC1) -> could map to filter
+    if(d1===1&&!midiCCMap[1]){
+      // Default: mod wheel controls VCF LFO amount
+      S.vcfLfo=d2;updateAllUI();
+    }
+    // Pitch bend approximation via CC (some controllers)
+    return;
+  }
+  // Pitch Bend
+  if(status===0xE0){
+    // d1=LSB, d2=MSB, center=8192
+    // Could modulate pitch - leaving as no-op for now
+    return;
+  }
+}
+
+// ─── MIDI LEARN UI ───
+let ctxMenu=null;
+
+function showCtxMenu(x,y,paramKey){
+  removeCtxMenu();
+  ctxMenu=document.createElement('div');
+  ctxMenu.className='midi-ctx-menu';
+  ctxMenu.style.left=x+'px';ctxMenu.style.top=y+'px';
+
+  const currentCC=ccForParam(paramKey);
+  const title=document.createElement('div');
+  title.style.cssText='padding:6px 14px;color:#888;font-size:9px;border-bottom:1px solid #333;font-family:monospace';
+  title.textContent=PARAM_NAMES[paramKey]||paramKey;
+  if(currentCC!==null)title.textContent+=` [CC${currentCC}]`;
+  ctxMenu.appendChild(title);
+
+  const learnItem=document.createElement('div');
+  learnItem.className='midi-ctx-item';
+  learnItem.textContent='🎛 MIDI Learn...';
+  learnItem.onclick=()=>{removeCtxMenu();startMidiLearn(paramKey)};
+  ctxMenu.appendChild(learnItem);
+
+  if(currentCC!==null){
+    const clearItem=document.createElement('div');
+    clearItem.className='midi-ctx-item danger';
+    clearItem.textContent='✕ Remove mapping';
+    clearItem.onclick=()=>{removeCtxMenu();delete midiCCMap[currentCC];updateCCBadges()};
+    ctxMenu.appendChild(clearItem);
+  }
+
+  const clearAllItem=document.createElement('div');
+  clearAllItem.className='midi-ctx-item';
+  clearAllItem.textContent='⟲ Reset all to defaults';
+  clearAllItem.onclick=()=>{
+    removeCtxMenu();
+    Object.keys(midiCCMap).forEach(k=>delete midiCCMap[k]);
+    midiCCMap[21]='vcfFreq';midiCCMap[22]='vcfRes';midiCCMap[23]='vcfEnv';midiCCMap[24]='envA';
+    midiCCMap[25]='envD';midiCCMap[26]='envS';midiCCMap[27]='envR';midiCCMap[28]='vcaLevel';
+    updateCCBadges();
+  };
+  ctxMenu.appendChild(clearAllItem);
+
+  document.body.appendChild(ctxMenu);
+  // Adjust if off-screen
+  const rect=ctxMenu.getBoundingClientRect();
+  if(rect.right>window.innerWidth)ctxMenu.style.left=(window.innerWidth-rect.width-8)+'px';
+  if(rect.bottom>window.innerHeight)ctxMenu.style.top=(window.innerHeight-rect.height-8)+'px';
+
+  setTimeout(()=>{document.addEventListener('click',removeCtxMenu,{once:true})},10);
+}
+
+function removeCtxMenu(){if(ctxMenu){ctxMenu.remove();ctxMenu=null}}
+
+function startMidiLearn(paramKey){
+  midiLearnActive=true;midiLearnParam=paramKey;
+  const dot=document.getElementById('midi-dot');
+  if(dot)dot.className='midi-dot learning';
+  const label=document.getElementById('midi-label');
+  if(label)label.textContent='MIDI Learn...';
+
+  // Show overlay
+  const overlay=document.createElement('div');
+  overlay.className='midi-overlay';overlay.id='midi-learn-overlay';
+  overlay.innerHTML=`
+    <div class="midi-overlay-box">
+      <div class="midi-overlay-title">MIDI Learn</div>
+      <div class="midi-overlay-param">${PARAM_NAMES[paramKey]||paramKey}</div>
+      <div class="midi-overlay-hint">Move a knob, fader, or button on your Launchkey...</div>
+      <div class="midi-overlay-cc" id="midi-learn-cc">Waiting for CC...</div>
+      <button class="midi-overlay-cancel" id="midi-learn-cancel">Cancel</button>
+    </div>`;
+  document.body.appendChild(overlay);
+  document.getElementById('midi-learn-cancel').onclick=cancelMidiLearn;
+  // ESC to cancel
+  const escHandler=e=>{if(e.key==='Escape')cancelMidiLearn()};
+  window.addEventListener('keydown',escHandler,{once:true});
+}
+
+function finishMidiLearn(cc){
+  midiLearnActive=false;midiLearnParam=null;
+  const overlay=document.getElementById('midi-learn-overlay');
+  if(overlay){
+    const ccEl=document.getElementById('midi-learn-cc');
+    if(ccEl)ccEl.textContent=`Mapped to CC ${cc} ✓`;
+    setTimeout(()=>{overlay.remove()},600);
+  }
+  connectMIDIInputs(); // restore status
+  updateCCBadges();
+}
+
+function cancelMidiLearn(){
+  midiLearnActive=false;midiLearnParam=null;
+  const overlay=document.getElementById('midi-learn-overlay');
+  if(overlay)overlay.remove();
+  connectMIDIInputs();
+}
+
+// ─── CC BADGES on mapped controls ───
+const paramElements={}; // param -> wrapper element
+
+function registerMappable(el,paramKey){
+  el.classList.add('midi-mappable');
+  paramElements[paramKey]=el;
+  el.addEventListener('contextmenu',e=>{
+    e.preventDefault();
+    showCtxMenu(e.clientX,e.clientY,paramKey);
+  });
+}
+
+function updateCCBadges(){
+  // Remove all old badges
+  document.querySelectorAll('.midi-cc-badge').forEach(b=>b.remove());
+  // Add new ones
+  for(const[cc,param]of Object.entries(midiCCMap)){
+    const el=paramElements[param];
+    if(el){
+      const badge=document.createElement('div');
+      badge.className='midi-cc-badge';
+      badge.textContent='CC'+cc;
+      el.appendChild(badge);
+    }
+  }
+}
+
+// ─── INIT ───
+buildPanel();buildLowerLeft();buildKeyboard();
+loadPreset(23);
+initMIDI();
+setTimeout(updateCCBadges,100);
+</script>
+</body>
+</html>
